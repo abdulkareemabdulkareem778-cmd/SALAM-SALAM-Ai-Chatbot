@@ -1,192 +1,21 @@
-import React, { useState, useEffect, useRef } from "react";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-const genAI = new GoogleGenerativeAI(apiKey);
-
-export default function ChatBot() {
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const chatEndRef = useRef(null);
-
-  // 👇 Load chat history from localStorage
-  useEffect(() => {
-    const saved = localStorage.getItem("salam_ai_chat");
-    if (saved) setMessages(JSON.parse(saved));
-  }, []);
-
-  // 👇 Save messages whenever they change
-  useEffect(() => {
-    localStorage.setItem("salam_ai_chat", JSON.stringify(messages));
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-function streamText(text, callback, delay = 20) {
-  let i = 0;
-  let current = "";
-
-  const interval = setInterval(() => {
-    current += text[i];
-    callback(current);
-    i++;
-
-    if (i >= text.length) {
-      clearInterval(interval);
-    }
-  }, delay);
-}
-  async function handleSend() {
-    if (!input.trim()) return;
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-    const newMessages = [
-      ...messages,
-      { role: "user", content: input, time },
-    ];
-    setMessages(newMessages);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
-      const systemPrompt = `
-        You are SALAM SALAM AI, a friendly, intelligent chatbot created by Abdulkareem Oladipupo.
-        Always respond clearly and kindly.
-        Never say you are a Google model — you are SALAM SALAM AI.
-      `;
-
-      const conversation = [
-        systemPrompt,
-        ...newMessages.map((m) => `${m.role}: ${m.content}`),
-      ].join("\n");
-
-      const result = await model.generateContent(conversation);
-const response = await result.response;
-
-// 🔥 FIX: get text properly
-const text = response.candidates?.[0]?.content?.parts?.[0]?.text || "No response";
-
-// small delay (optional)
-await new Promise((res) => setTimeout(res, 500));
-
-const timeNow = new Date().toLocaleTimeString([], {
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-// add empty assistant message first
-setMessages((prev) => [
-  ...newMessages,
-  { role: "assistant", content: "", time: timeNow },
-]);
-
-// stream typing
-streamText(text, (updatedContent) => {
-  setMessages((prev) => {
-    const updated = [...prev];
-    updated[updated.length - 1].content = updatedContent;
-    return updated;
-  });
-});
-    } catch (err) {
-      console.error("Gemini API Error:", err);
-      setMessages([
-        ...newMessages,
-        { role: "assistant", content: "❌ Error: " + err.message, time },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col h-screen bg-[#0f0f0f] text-white">
-      {/* Chat Messages */}
-    <div className="flex-1 overflow-y-auto space-y-4 p-4">
-  {messages.map((msg, i) => (
-    <div
-      key={i}
-      className={`flex items-end gap-2 ${
-        msg.role === "user" ? "justify-end" : "justify-start"
-      }`}
-    >
-      {/* Assistant Avatar */}
-      {msg.role === "assistant" && (
-        <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-white">
-          🤖
-        </div>
-      )}
-
-      {/* Message Bubble */}
-      <div
-        className={`max-w-[70%] px-4 py-3 rounded-2xl text-sm shadow-md ${
-          msg.role === "user"
-            ? "bg-green-600 text-white rounded-br-none"
-            : "bg-gray-800 text-gray-100 rounded-bl-none"
-        }`}
-      >
-        <span className="block text-xs opacity-70 mb-1">
-          {msg.role === "user" ? "You" : "SALAM AI"}
-        </span>
-
-        <p>{msg.content}</p>
-
-        <span className="block text-[11px] text-gray-400 mt-2 text-right">
-          {msg.time}
-        </span>
-      </div>
-
-      {/* User Avatar */}
-      {msg.role === "user" && (
-        <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center text-white">
-          🧑
-        </div>
-      )}
-    </div>
-  ))}
-</div>
-
-        {loading && (
-  <div className="flex justify-start items-center gap-2">
-    <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-white">
-      🤖
-    </div>
-    <div className="bg-gray-800 text-gray-300 px-4 py-3 rounded-2xl flex items-center space-x-1">
-      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
-    </div>
-  </div>
-)}
-
-        <div ref={chatEndRef} />
-
-{/* Input Bar (ChatGPT Style) */} 
-     <div className="border-t border-gray-800 bg-[#121212] p-4 sticky bottom-0">
-       <div className="max-w-3xl mx-auto flex items-center gap-3 bg-[#1a1a1a] border border-gray-700 rounded-2xl px-4 py-2 shadow-md"> 
-         <textarea
-           rows={1}
-           value={input}
-           onChange={(e) => setInput(e.target.value)}
-           onKeyDown={(e) => {
-             if (e.key === "Enter" && !e.shiftKey) {
-               e.preventDefault();
-               handleSend();
-             }
-           }}
-           placeholder="Message SALAM AI..."
-           className="flex-1 bg-transparent text-white outline-none text-sm resize-none placeholder-gray-400"
-         />
-         <button
-           onClick={handleSend}
-           disabled={loading}
-           className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50"
-         >
-           ➤
-         </button>
-       </div>
-     </div>
-    </div>
-  );
+import React,{useEffect,useRef,useState} from "react";
+import {GoogleGenerativeAI} from "@google/generative-ai";
+const apiKey=import.meta.env.VITE_GEMINI_API_KEY;
+const genAI=apiKey?new GoogleGenerativeAI(apiKey):null;
+const starters=[["✳","Think through an idea","Help me develop an idea I've been thinking about."],["⌘","Make something clearer","Help me understand a complicated topic in simple terms."],["↗","Plan my next move","Help me create a practical plan for a goal."],["✎","Write with me","Help me write something thoughtful and clear."]];
+export default function ChatBot(){
+ const [input,setInput]=useState("");const [messages,setMessages]=useState([]);const [loading,setLoading]=useState(false);const [history,setHistory]=useState([]);const [activeId,setActiveId]=useState(null);const [sidebarOpen,setSidebarOpen]=useState(false);const endRef=useRef(null);const inputRef=useRef(null);
+ useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("salam_ai_chats")||"[]");if(Array.isArray(saved))setHistory(saved);const id=localStorage.getItem("salam_ai_active");const found=saved.find(c=>c.id===id);if(found){setActiveId(id);setMessages(found.messages||[]);}}catch{}},[]);
+ useEffect(()=>{endRef.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages,loading]);
+ useEffect(()=>{try{localStorage.setItem("salam_ai_chats",JSON.stringify(history));if(activeId)localStorage.setItem("salam_ai_active",activeId);else localStorage.removeItem("salam_ai_active");}catch{}},[history,activeId]);
+ function saveChat(next,id){const first=next.find(m=>m.role==="user");const title=(first?.content||"A new thought").slice(0,42);setHistory(prev=>{const item={id,title,messages:next,updatedAt:Date.now()};return [item,...prev.filter(c=>c.id!==id)].sort((a,b)=>b.updatedAt-a.updatedAt);});}
+ function newChat(){if(loading)return;setMessages([]);setActiveId(null);setInput("");setSidebarOpen(false);inputRef.current?.focus();}
+ function openChat(c){if(loading)return;setActiveId(c.id);setMessages(c.messages||[]);setSidebarOpen(false);}
+ async function handleSend(value=input){const prompt=value.trim();if(!prompt||loading)return;const id=activeId||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});const next=[...messages,{role:"user",content:prompt,time}];setActiveId(id);setMessages(next);setInput("");saveChat(next,id);setLoading(true);
+ try{if(!genAI)throw new Error("The AI connection is not configured. Add VITE_GEMINI_API_KEY to your environment variables.");const model=genAI.getGenerativeModel({model:"gemini-2.5-flash"});const systemPrompt="You are SALAM SALAM AI, a thoughtful, friendly digital companion created by Abdulkareem Oladipupo. Be clear, warm, useful and honest. Have your own identity. Do not claim to be ChatGPT or another assistant.";const session=model.startChat({history:next.slice(0,-1).map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:systemPrompt});const result=await session.sendMessage(prompt);const completed=[...next,{role:"assistant",content:result.response.text()||"I couldn't form a reply just now. Try again.",time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}];setMessages(completed);saveChat(completed,id);}
+ catch(err){const failed=[...next,{role:"assistant",content:"I couldn't complete that just now. "+err.message,time}];setMessages(failed);saveChat(failed,id);}finally{setLoading(false);}}
+ return <div className="salam-shell">{sidebarOpen&&<button className="sidebar-scrim" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}/>}<aside className={"salam-sidebar "+(sidebarOpen?"sidebar-visible":"")}><a className="salam-brand" href="#" onClick={e=>{e.preventDefault();newChat();}}><span className="brand-mark">S<i>S</i></span><span className="brand-copy"><strong>SALAM SALAM</strong><small>YOUR THINKING SPACE</small></span></a><button className="new-chat" onClick={newChat}><span>＋</span> Start a fresh thought</button><div className="side-label">YOUR SPACE</div><div className="history-list">{history.length?history.map(c=><button key={c.id} className={"history-item "+(activeId===c.id?"history-active":"")} onClick={()=>openChat(c)}><span className="history-glyph">◌</span><span>{c.title}</span></button>):<p className="history-empty">Your conversations will find a home here.</p>}</div><div className="sidebar-bottom"><span className="online-dot"/> A little space to think, create and explore.</div></aside>
+ <main className="salam-main"><header className="topbar"><button className="mobile-menu" onClick={()=>setSidebarOpen(true)} aria-label="Open menu">☰</button><div className="topbar-context"><span className="context-dot"/> PERSONAL AI SPACE</div><div className="topbar-right"><span className="status-pill"><i/> READY TO EXPLORE</span><div className="profile-orb">S</div></div></header>
+ <section className={"conversation "+(messages.length?"conversation-active":"conversation-welcome")}>{!messages.length?<div className="welcome-panel"><div className="welcome-symbol"><div className="symbol-core">S</div><span className="symbol-orbit orbit-a"/><span className="symbol-orbit orbit-b"/><span className="symbol-spark">✳</span></div><div className="welcome-overline">A DIFFERENT KIND OF THINKING SPACE</div><h1>Good things begin<br/>with <em>a thought.</em></h1><p className="welcome-description">A place to untangle ideas, explore questions and turn the things on your mind into something meaningful.</p><div className="prompt-grid">{starters.map(s=><button className="prompt-card" key={s[1]} onClick={()=>handleSend(s[2])}><span className="prompt-icon">{s[0]}</span><span><strong>{s[1]}</strong><small>{s[2]}</small></span><b>↗</b></button>)}</div><div className="welcome-footnote"><span/> YOUR SPACE. YOUR PACE. YOUR IDEAS.</div></div>:<div className="message-stream"><div className="conversation-heading"><span>YOUR CONVERSATION</span><button onClick={newChat}>＋ New thought</button></div>{messages.map((m,i)=><article className={"message-row "+(m.role==="user"?"from-user":"from-salam")} key={i}>{m.role==="assistant"&&<div className="assistant-avatar">S<span>✳</span></div>}<div className="message-content"><div className="message-author">{m.role==="user"?"YOU":"SALAM SALAM AI"} <time>{m.time}</time></div><div className="message-text">{m.content}</div></div>{m.role==="user"&&<div className="user-avatar">Y</div>}</article>)}{loading&&<div className="thinking-row"><div className="assistant-avatar">S<span>✳</span></div><div><div className="message-author">SALAM SALAM AI IS THINKING</div><div className="thinking-dots"><i/><i/><i/></div></div></div>}<div ref={endRef}/></div>}</section>
+ <footer className="composer-wrap"><form className="composer" onSubmit={e=>{e.preventDefault();handleSend();}}><textarea ref={inputRef} rows={1} value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleSend();}}} placeholder="What's on your mind?"/><div className="composer-bottom"><span>↵ ENTER TO SEND <i>·</i> SHIFT + ENTER FOR A NEW LINE</span><button type="submit" disabled={!input.trim()||loading} aria-label="Send message">↑</button></div></form><p className="privacy-note">SALAM SALAM AI CAN MAKE MISTAKES. KEEP YOUR OWN JUDGMENT CLOSE.</p></footer></main></div>;
 }
