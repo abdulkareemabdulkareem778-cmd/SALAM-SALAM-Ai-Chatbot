@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 const SUPABASE_URL = "https://faqfgqdjhgfgnuderdtd.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhcWZn cWRqaGdmZ251ZGVyZHRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTg2MzIsImV4cCI6MjExMTg3NDYzMn0.fEKT4j3-Q4eE5dBkcq0nHVsOccWXEoIHj1Zx-lUI1jM";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhcWZncWRqaGdmZ251ZGVyZHRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTg2MzIsImV4cCI6MjExMTg3NDYzMn0.fEKT4j3-Q4eE5dBkcq0nHVsOccWXEoIHj1Zx-lUI1jM";
 const CHAT_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/salam-chat`;
 const starters=[["✳","Think through an idea","Help me develop an idea I've been thinking about."],["⌘","Make something clearer","Help me understand a complicated topic in simple terms."],["↗","Plan my next move","Help me create a practical plan for a goal."],["✎","Write with me","Help me write something thoughtful and clear."]];
 export default function ChatBot(){
