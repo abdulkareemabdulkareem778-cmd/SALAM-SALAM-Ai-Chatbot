@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const SUPABASE_URL = "https://faqfgqdjhgfgnuderdtd.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhcWZn cWRqaGdmZ251ZGVyZHRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTg2MzIsImV4cCI6MjExMTg3NDYzMn0.fEKT4j3-Q4eE5dBkcq0nHVsOccWXEoIHj1Zx-lUI1jM".replace(" ", "");
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhcWZncWRqaGdmZ251ZGVyZHRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTg2MzIsImV4cCI6MjExMTg3NDYzMn0.fEKT4j3-Q4eE5dBkcq0nHVsOccWXEoIHj1Zx-lUI1jM";
 const CHAT_FUNCTION_URL = SUPABASE_URL + "/functions/v1/salam-chat";
 const CHAT_STORAGE = "salam_ai_chats";
 const ACTIVE_STORAGE = "salam_ai_active";
@@ -99,8 +99,7 @@ export default function ChatBot() {
     const first = next.find((message) => message.role === "user");
     const title = customTitle || (first?.content || "A new thought").slice(0, 42);
     setHistory((previous) => {
-      const existing = previous.find((chat) => chat.id === id);
-      const item = { id, title, messages: next, updatedAt: Date.now() };
+        const item = { id, title, messages: next, updatedAt: Date.now() };
       return [item, ...previous.filter((chat) => chat.id !== id)].sort((a, b) => b.updatedAt - a.updatedAt);
     });
   }
@@ -275,7 +274,7 @@ export default function ChatBot() {
           <span className="brand-copy"><strong>SALAM SALAM</strong><small>YOUR THINKING SPACE</small></span>
         </a>
         <button className="new-chat" onClick={newChat}><span>＋</span> Start a fresh thought</button>
-        <button className="memory-open-button" onClick={() => { setMemoryDraft(memory.join("\n")); setMemoryOpen((open) => !open); setSidebarOpen(false); }}>
+        <button className="memory-open-button" onClick={() => { setMemoryDraft(memory.join("\n")); setMemoryOpen((open) => !open); }}>
           <span>✧</span> My memory <small>{memory.length} saved</small>
         </button>
         {memoryOpen && (
