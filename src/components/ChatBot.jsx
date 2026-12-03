@@ -16,11 +16,20 @@ const starters = [
 
 function readStorage(key, fallback) {
   try {
-    const value = JSON.parse(localStorage.getItem(key) || "null");
+    const value = JSON.parse(window.localStorage.getItem(key) || "null");
     return value ?? fallback;
   } catch {
     return fallback;
   }
+}
+function readStoredString(key) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function safeWriteStorage(key, value) {
+  try { window.localStorage.setItem(key, value); return true; } catch { return false; }
+}
+function safeRemoveStorage(key) {
+  try { window.localStorage.removeItem(key); } catch { /* storage may be unavailable */ }
 }
 
 function makeId() {
@@ -35,10 +44,22 @@ export default function ChatBot() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState(() => readStorage(CHAT_STORAGE, []));
-  const [activeId, setActiveId] = useState(() => localStorage.getItem(ACTIVE_STORAGE));
+  const [history, setHistory] = useState(() => {
+    const saved = readStorage(CHAT_STORAGE, []);
+    return Array.isArray(saved) ? saved.filter((chat) => chat && typeof chat === "object").map((chat) => ({
+      ...chat,
+      id: String(chat.id || makeId()),
+      title: typeof chat.title === "string" ? chat.title : "A previous thought",
+      messages: Array.isArray(chat.messages) ? chat.messages.filter((message) => message && typeof message.content === "string") : [],
+      updatedAt: Number(chat.updatedAt) || 0
+    })) : [];
+  });
+  const [activeId, setActiveId] = useState(() => readStoredString(ACTIVE_STORAGE));
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [memory, setMemory] = useState(() => readStorage(MEMORY_STORAGE, []));
+  const [memory, setMemory] = useState(() => {
+    const saved = readStorage(MEMORY_STORAGE, []);
+    return Array.isArray(saved) ? saved.filter((item) => typeof item === "string") : [];
+  });
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -51,8 +72,9 @@ export default function ChatBot() {
   useEffect(() => {
     const saved = readStorage(CHAT_STORAGE, []);
     if (Array.isArray(saved)) setHistory(saved);
-    const id = localStorage.getItem(ACTIVE_STORAGE);
-    const found = saved.find((chat) => chat.id === id);
+    const safeSaved = Array.isArray(saved) ? saved : [];
+    const id = readStoredString(ACTIVE_STORAGE);
+    const found = safeSaved.find((chat) => chat && chat.id === id);
     if (found) {
       setActiveId(id);
       setMessages(found.messages || []);
@@ -61,9 +83,9 @@ export default function ChatBot() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHAT_STORAGE, JSON.stringify(history));
-      if (activeId) localStorage.setItem(ACTIVE_STORAGE, activeId);
-      else localStorage.removeItem(ACTIVE_STORAGE);
+      safeWriteStorage(CHAT_STORAGE, JSON.stringify(history));
+      if (activeId) safeWriteStorage(ACTIVE_STORAGE, activeId);
+      else safeRemoveStorage(ACTIVE_STORAGE);
     } catch {
       setNotice("This browser could not save chat history. Check its storage settings.");
     }
@@ -71,7 +93,7 @@ export default function ChatBot() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(MEMORY_STORAGE, JSON.stringify(memory));
+      safeWriteStorage(MEMORY_STORAGE, JSON.stringify(memory));
     } catch {
       setNotice("Memory could not be saved in this browser.");
     }
@@ -90,8 +112,8 @@ export default function ChatBot() {
     const query = search.trim().toLowerCase();
     if (!query) return history;
     return history.filter((chat) =>
-      chat.title.toLowerCase().includes(query) ||
-      (chat.messages || []).some((message) => message.content.toLowerCase().includes(query))
+      String(chat.title || "").toLowerCase().includes(query) ||
+      (Array.isArray(chat.messages) ? chat.messages : []).some((message) => String(message?.content || "").toLowerCase().includes(query))
     );
   }, [history, search]);
 
