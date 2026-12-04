@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build Vite production site
-        run: npm run build -- --base=/SALAM-SALAM-Ai-Chatbot/
+        run: npm run build -- --base=./
       - name: Upload production build
         uses: actions/upload-pages-artifact@v3
         with:
